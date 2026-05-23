@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — ระบบลงทะเบียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #fff8f3;
+      --card: #ffffff;
+      --pink: #ff6b9d;
+      --orange: #ffa726;
+      --blue: #4fc3f7;
+      --green: #66bb6a;
+      --purple: #ab7df8;
+      --text: #2d2d44;
+      --text-dim: #6b7385;
+      --text-soft: #9ca3af;
+      --border: #f1e8e0;
+      --border-strong: #e5d9cf;
+      --shadow-sm: 0 2px 8px rgba(255, 107, 157, 0.06);
+      --shadow-md: 0 8px 24px rgba(255, 107, 157, 0.1);
+      --shadow-lg: 0 20px 50px rgba(255, 107, 157, 0.15);
+    }
+    html, body {
+      font-family: 'Inter', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 10% 5%, rgba(255, 167, 38, 0.15), transparent 35%),
+        radial-gradient(circle at 90% 10%, rgba(255, 107, 157, 0.15), transparent 40%),
+        radial-gradient(circle at 95% 95%, rgba(79, 195, 247, 0.13), transparent 40%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .title-block { display: flex; align-items: center; gap: 16px; }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--pink) 0%, var(--orange) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(255, 107, 157, 0.3);
+    }
+    .logo svg { width: 24px; height: 24px; color: white; }
+    h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      color: var(--text);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:hover {
+      border-color: var(--pink);
+      color: var(--pink);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink) 0%, var(--orange) 100%);
+      border: none;
+      color: white !important;
+      box-shadow: 0 6px 16px rgba(255, 107, 157, 0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(255, 107, 157, 0.4);
+    }
+    .btn svg { width: 16px; height: 16px; }
+
+    /* Stat cards */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.25s ease;
+      overflow: hidden;
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--c, var(--pink));
+    }
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--c-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stat-icon svg { width: 20px; height: 20px; color: var(--c); }
+    .trend {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .trend.up { background: #e8f7ed; color: #2e7d4f; }
+    .trend.flat { background: #f3f4f6; color: #6b7280; }
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-dim);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 6px;
+    }
+
+    /* Charts grid */
+    .charts {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) {
+      .charts { grid-template-columns: 1fr; }
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .chart-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .chart-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+    .chart-body { position: relative; height: 280px; }
+
+    /* Toolbar + Table */
+    .table-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .search-wrap {
+      flex: 1;
+      max-width: 320px;
+      position: relative;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-soft);
+    }
+    input[type="search"] {
+      width: 100%;
+      padding: 10px 14px 10px 40px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #faf7f4;
+      border: 2px solid transparent;
+      border-radius: 100px;
+      transition: all 0.2s;
+    }
+    input[type="search"]::placeholder { color: var(--text-soft); }
+    input[type="search"]:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--pink);
+      box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.1);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 24px; text-align: left; font-size: 14px; }
+    th {
+      background: #fdfbf8;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #fdfbf8; }
+
+    .id-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      background: #ffeef5;
+      border: 1px solid #ffd6e5;
+      color: var(--pink);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: white;
+      margin-right: 10px;
+      vertical-align: middle;
+    }
+    .name-cell { font-weight: 600; vertical-align: middle; }
+    .email-cell a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .email-cell a:hover { text-decoration: underline; }
+    .phone-cell {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+    .time-cell {
+      color: var(--text-soft);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .delete-btn {
+      padding: 6px 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-soft);
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+    }
+    .delete-btn:hover {
+      background: #ffeef0;
+      border-color: #ffc9d2;
+      color: #c41e3a;
+    }
+    .delete-btn svg { width: 16px; height: 16px; }
+
+    .empty {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--text-dim);
+    }
+    .empty svg {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      color: var(--text-soft);
+      opacity: 0.6;
+    }
+    .empty p { font-size: 14px; }
+
+    @media (max-width: 640px) {
+      .container { padding: 24px 16px 32px; }
+      h1 { font-size: 20px; }
+      th, td { padding: 12px 16px; }
+      .table-header { padding: 16px; }
+      .stat-value { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-block">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Dashboard</h1>
+          <div class="subtitle">ภาพรวมการลงทะเบียน · อัปเดตอัตโนมัติทุก 15 วินาที</div>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="/form.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
+          </svg>
+          หน้าลงทะเบียน
+        </a>
+        <button class="btn" onclick="loadData()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          รีเฟรช
+        </button>
+        <a class="btn btn-primary" href="/api/admin/export.csv">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export CSV
+        </a>
+      </div>
+    </header>
+
+    <!-- Stat cards -->
+    <div class="stats">
+      <div class="stat-card" style="--c: #ff6b9d; --c-bg: #ffeef5;">
+        <div class="stat-header">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <span class="trend up" id="totalTrend">—</span>
+        </div>
+        <div class="stat-label">ลงทะเบียนทั้งหมด</div>
+        <div class="stat-value" id="totalCount">—</div>
+        <div class="stat-sub" id="totalSub">เริ่มเก็บข้อมูลตั้งแต่ —</div>
+      </div>
+
+      <div class="stat-card" style="--c: #66bb6a; --c-bg: #e8f7ed;">
+        <div class="stat-header">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+        </div>
+        <div class="stat-label">วันนี้</div>
+        <div class="stat-value" id="todayCount">—</div>
+        <div class="stat-sub" id="todaySub">เทียบกับเมื่อวาน —</div>
+      </div>
+
+      <div class="stat-card" style="--c: #4fc3f7; --c-bg: #e3f5fd;">
+        <div class="stat-header">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+        </div>
+        <div class="stat-label">7 วันล่าสุด</div>
+        <div class="stat-value" id="weekCount">—</div>
+        <div class="stat-sub" id="weekSub">เฉลี่ย — คน/วัน</div>
+      </div>
+
+      <div class="stat-card" style="--c: #ffa726; --c-bg: #fff4e0;">
+        <div class="stat-header">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+          </div>
+        </div>
+        <div class="stat-label">เดือนนี้</div>
+        <div class="stat-value" id="monthCount">—</div>
+        <div class="stat-sub" id="monthSub">คนใหม่ใน 30 วัน</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">ยอดลงทะเบียนรายวัน</div>
+            <div class="chart-sub">14 วันที่ผ่านมา</div>
+          </div>
+        </div>
+        <div class="chart-body"><canvas id="lineChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">โดเมนอีเมล</div>
+            <div class="chart-sub">Top 5 ผู้ให้บริการ</div>
+          </div>
+        </div>
+        <div class="chart-body"><canvas id="domainChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">ช่วงเวลาที่ลงทะเบียน</div>
+            <div class="chart-sub">การกระจายตามชั่วโมง</div>
+          </div>
+        </div>
+        <div class="chart-body"><canvas id="hourChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">5 รายการล่าสุด</div>
+            <div class="chart-sub">ผู้ลงทะเบียนใหม่</div>
+          </div>
+        </div>
+        <div id="recentList" style="display:flex; flex-direction:column; gap:10px; padding-top:4px;"></div>
+      </div>
+    </div>
+
+    <!-- Table section -->
+    <div class="table-section">
+      <div class="table-header">
+        <div>
+          <div class="table-title">รายชื่อทั้งหมด</div>
+          <div class="chart-sub" id="tableCount">— รายการ</div>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="search" id="searchBox" placeholder="ค้นหาด้วยชื่อ, อีเมล หรือเบอร์โทร..." />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:80px;">ID</th>
+              <th>ชื่อ-นามสกุล</th>
+              <th>อีเมล</th>
+              <th>เบอร์โทร</th>
+              <th>วันที่ลงทะเบียน</th>
+              <th style="width:60px;"></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="6" class="empty"><p>กำลังโหลด...</p></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = ['#ff6b9d', '#ffa726', '#4fc3f7', '#66bb6a', '#ab7df8', '#ec407a', '#26c6da'];
+    let allData = [];
+    let charts = {};
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+    function formatDate(s) { return s.replace('T', ' ').slice(0, 16); }
+    function dateOnly(s) { return s.slice(0, 10); }
+    function hourOf(s) { return parseInt(s.slice(11, 13), 10); }
+
+    function avatarColor(name) {
+      let h = 0;
+      for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      return PALETTE[h % PALETTE.length];
+    }
+    function initials(name) {
+      const parts = name.trim().split(/\s+/);
+      return (parts[0]?.[0] || '') + (parts[1]?.[0] || '');
+    }
+
+    function render(rows) {
+      const tbody = document.getElementById('tableBody');
+      document.getElementById('tableCount').textContent = `${rows.length} รายการ`;
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr><td colspan="6" class="empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <p>ยังไม่มีข้อมูลลงทะเบียน</p>
+          </td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><span class="id-badge">#${r.id}</span></td>
+          <td>
+            <span class="avatar" style="background:${avatarColor(r.name)}">${escapeHtml(initials(r.name).toUpperCase())}</span>
+            <span class="name-cell">${escapeHtml(r.name)}</span>
+          </td>
+          <td class="email-cell"><a href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a></td>
+          <td class="phone-cell">${escapeHtml(r.phone)}</td>
+          <td class="time-cell">${escapeHtml(formatDate(r.created_at))}</td>
+          <td>
+            <button class="delete-btn" onclick="deleteRow(${r.id})" title="ลบ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function fmtDateShort(d) {
+      return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+    }
+
+    function updateStats(rows) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const yest = new Date(today); yest.setDate(yest.getDate() - 1);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const monthAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+
+      const todayCnt = rows.filter(r => dateOnly(r.created_at) === todayStr).length;
+      const yestCnt = rows.filter(r => dateOnly(r.created_at) === yestStr).length;
+      const weekCnt = rows.filter(r => dateOnly(r.created_at) >= weekAgo).length;
+      const monthCnt = rows.filter(r => dateOnly(r.created_at) >= monthAgo).length;
+
+      document.getElementById('totalCount').textContent = rows.length;
+      document.getElementById('todayCount').textContent = todayCnt;
+      document.getElementById('weekCount').textContent = weekCnt;
+      document.getElementById('monthCount').textContent = monthCnt;
+
+      const oldest = rows.length ? rows[rows.length - 1].created_at.slice(0, 10) : '—';
+      document.getElementById('totalSub').textContent = `เริ่มเก็บข้อมูลตั้งแต่ ${oldest}`;
+
+      const diff = todayCnt - yestCnt;
+      const todaySub = document.getElementById('todaySub');
+      if (yestCnt === 0 && todayCnt === 0) {
+        todaySub.textContent = 'ยังไม่มีข้อมูลวันก่อนหน้า';
+      } else {
+        const sign = diff > 0 ? '+' : '';
+        todaySub.textContent = `เทียบกับเมื่อวาน ${sign}${diff} คน`;
+      }
+      document.getElementById('weekSub').textContent = `เฉลี่ย ${(weekCnt / 7).toFixed(1)} คน/วัน`;
+      document.getElementById('monthSub').textContent = `คนใหม่ใน 30 วัน`;
+
+      const trend = document.getElementById('totalTrend');
+      if (rows.length > 0) {
+        trend.textContent = `+${weekCnt} 7d`;
+        trend.className = 'trend ' + (weekCnt > 0 ? 'up' : 'flat');
+      } else {
+        trend.textContent = '0';
+        trend.className = 'trend flat';
+      }
+    }
+
+    function renderRecent(rows) {
+      const list = document.getElementById('recentList');
+      const recent = rows.slice(0, 5);
+      if (recent.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:var(--text-soft); padding:30px 0; font-size:14px;">ยังไม่มีข้อมูล</div>';
+        return;
+      }
+      list.innerHTML = recent.map(r => `
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; background:#fdfbf8;">
+          <span class="avatar" style="background:${avatarColor(r.name)}; margin:0;">${escapeHtml(initials(r.name).toUpperCase())}</span>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.name)}</div>
+            <div style="font-size:12px; color:var(--text-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.email)}</div>
+          </div>
+          <div style="font-size:11px; color:var(--text-soft); white-space:nowrap;">${escapeHtml(formatDate(r.created_at).slice(5))}</div>
+        </div>
+      `).join('');
+    }
+
+    function chartDefaults() {
+      Chart.defaults.font.family = "'Inter','Noto Sans Thai',sans-serif";
+      Chart.defaults.color = '#6b7385';
+      Chart.defaults.borderColor = '#f1e8e0';
+    }
+
+    function renderLineChart(rows) {
+      const days = 14;
+      const labels = [];
+      const counts = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
+        const ds = d.toISOString().slice(0, 10);
+        labels.push(fmtDateShort(d));
+        counts.push(rows.filter(r => dateOnly(r.created_at) === ds).length);
+      }
+      const ctx = document.getElementById('lineChart');
+      if (charts.line) charts.line.destroy();
+      const grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 280);
+      grad.addColorStop(0, 'rgba(255,107,157,0.35)');
+      grad.addColorStop(1, 'rgba(255,107,157,0.02)');
+      charts.line = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'ลงทะเบียน',
+            data: counts,
+            borderColor: '#ff6b9d',
+            backgroundColor: grad,
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#ff6b9d',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f5ece4' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderDomainChart(rows) {
+      const counts = {};
+      rows.forEach(r => {
+        const d = (r.email.split('@')[1] || 'อื่นๆ').toLowerCase();
+        counts[d] = (counts[d] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const top = entries.slice(0, 5);
+      const rest = entries.slice(5).reduce((s, [, n]) => s + n, 0);
+      if (rest > 0) top.push(['อื่นๆ', rest]);
+
+      const ctx = document.getElementById('domainChart');
+      if (charts.domain) charts.domain.destroy();
+      if (top.length === 0) {
+        ctx.getContext('2d').clearRect(0, 0, ctx.width, ctx.height);
+        return;
+      }
+      charts.domain = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: top.map(([d]) => d),
+          datasets: [{
+            data: top.map(([, n]) => n),
+            backgroundColor: PALETTE,
+            borderColor: '#fff',
+            borderWidth: 3,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, padding: 12, font: { size: 12 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderHourChart(rows) {
+      const buckets = new Array(24).fill(0);
+      rows.forEach(r => { buckets[hourOf(r.created_at)]++; });
+      const ctx = document.getElementById('hourChart');
+      if (charts.hour) charts.hour.destroy();
+      charts.hour = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: buckets.map((_, i) => i + ':00'),
+          datasets: [{
+            label: 'ลงทะเบียน',
+            data: buckets,
+            backgroundColor: '#4fc3f7',
+            borderRadius: 6,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f5ece4' } },
+            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }
+          }
+        }
+      });
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch('/api/admin/registrations');
+        const json = await res.json();
+        allData = json.data || [];
+        render(allData);
+        updateStats(allData);
+        renderRecent(allData);
+        renderLineChart(allData);
+        renderDomainChart(allData);
+        renderHourChart(allData);
+      } catch (err) {
+        document.getElementById('tableBody').innerHTML =
+          `<tr><td colspan="6" class="empty"><p>โหลดข้อมูลล้มเหลว: ${escapeHtml(err.message)}</p></td></tr>`;
+      }
+    }
+
+    async function deleteRow(id) {
+      if (!confirm(`ลบรายการ #${id} ใช่หรือไม่?`)) return;
+      await fetch(`/api/admin/registrations/${id}`, { method: 'DELETE' });
+      loadData();
+    }
+
+    document.getElementById('searchBox').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      if (!q) return render(allData);
+      const filtered = allData.filter(r =>
+        r.name.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        r.phone.toLowerCase().includes(q)
+      );
+      render(filtered);
+    });
+
+    chartDefaults();
+    loadData();
+    setInterval(loadData, 15000);
+  </script>
+</body>
+</html>
